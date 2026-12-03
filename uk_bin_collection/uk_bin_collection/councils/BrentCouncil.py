@@ -74,56 +74,42 @@ class CouncilClass(AbstractGetBinDataClass):
                     )
 
                     if service_details:
-                        # Extract next collection date only
+
+                        # Extract next collection date
                         next_collection_row = service_details.find(
                             "dt", string="Next collection"
                         )
-                        if next_collection_row:
-                            next_collection = next_collection_row.find_next_sibling(
-                                "dd"
-                            ).get_text(strip=True)
-
-                            # Remove the adjusted collection time message
-                            if (
-                                "(this collection has been adjusted from its usual time)"
-                                in next_collection
-                            ):
-                                next_collection = next_collection.replace(
-                                    "(this collection has been adjusted from its usual time)",
-                                    "",
-                                ).strip()
-
-                            # Parse date from format like "Wednesday, 7th May"
-                            next_collection = remove_ordinal_indicator_from_date_string(
-                                next_collection
+                        next_collection = (
+                            next_collection_row.find_next_sibling("dd").get_text(
+                                strip=True
                             )
-                            try:
-                                next_collection_date = datetime.strptime(
-                                    next_collection, "%A, %d %B"
-                                )
+                            if next_collection_row
+                            else "Unknown"
+                        )
 
-                                # Handle year rollover
-                                if (
-                                    datetime.now().month == 12
-                                    and next_collection_date.month == 1
-                                ):
-                                    next_collection_date = next_collection_date.replace(
-                                        year=next_year
-                                    )
-                                else:
-                                    next_collection_date = next_collection_date.replace(
-                                        year=current_year
-                                    )
+                        # Parse dates into standard dd/mm/yyyy format
+                        next_collection_date = datetime.strptime(
+                            remove_ordinal_indicator_from_date_string(next_collection),
+                            "%A, %d %B",
+                        )
 
-                                dict_data = {
-                                    "type": collection_type.strip(),
-                                    "collectionDate": next_collection_date.strftime(
-                                        date_format
-                                    ),
-                                }
-                                data["bins"].append(dict_data)
-                                print(dict_data)
-                            except ValueError as e:
-                                print(f"Error parsing date {next_collection}: {e}")
+                        if (datetime.now().month == 12) and (
+                            next_collection.month == 1
+                        ):
+                            next_collection_date = next_collection_date.replace(
+                                year=next_year
+                            )
+                        else:
+                            next_collection_date = next_collection_date.replace(
+                                year=current_year
+                            )
+
+                        dict_data = {
+                            "type": collection_type.strip(),
+                            "collectionDate": next_collection_date.strftime(
+                                date_format
+                            ),
+                        }
+                        data["bins"].append(dict_data)
 
         return data
