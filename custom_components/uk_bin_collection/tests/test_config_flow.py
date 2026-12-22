@@ -28,8 +28,8 @@ from .common_utils import MockConfigEntry
 
 
 @pytest.fixture
-def hass_with_loop(hass, event_loop):
-    hass.loop = event_loop
+def hass_with_loop(hass):
+    hass.loop = asyncio.new_event_loop()
     return hass
 
 
@@ -95,8 +95,8 @@ class DummyHass:
 
 
 @pytest.fixture
-def dummy_hass(event_loop):
-    return DummyHass(event_loop)
+def dummy_hass():
+    return DummyHass(asyncio.new_event_loop())
 
 
 # A sample councils data for the options flow tests.
@@ -144,7 +144,7 @@ async def proceed_through_config_flow(
     # Start the flow and complete the `user` step
     result = await flow.async_step_user(user_input=user_input_initial)
 
-    assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "council"
 
     # Complete the `council` step
@@ -336,7 +336,7 @@ async def test_config_flow_missing_name(hass: HomeAssistant):
 
         result = await flow.async_step_user(user_input=user_input_initial)
 
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "user"
         assert result["errors"] == {"name": "Name is required."}
 
@@ -359,7 +359,7 @@ async def test_config_flow_invalid_icon_color_mapping(hass: HomeAssistant):
         result = await flow.async_step_user(user_input=user_input_initial)
 
         # Should return to the user step with an error
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "user"
         assert result["errors"] == {"icon_color_mapping": "Invalid JSON format."}
 
@@ -421,7 +421,7 @@ async def test_reconfigure_flow(hass):
         # Configure async_init to return a FlowResultType.FORM with step_id 'reconfigure_confirm'
         hass.config_entries.flow.async_init.return_value = {
             "flow_id": "test_flow_id",
-            "type": data_entry_flow.RESULT_TYPE_FORM,
+            "type": data_entry_flow.FlowResultType.FORM,
             "step_id": "reconfigure_confirm",
         }
 
@@ -437,7 +437,7 @@ async def test_reconfigure_flow(hass):
             flow, "async_step_reconfigure_confirm", new=AsyncMock()
         ) as mock_step:
             mock_step.return_value = {
-                "type": data_entry_flow.RESULT_TYPE_CREATE_ENTRY,
+                "type": data_entry_flow.FlowResultType.CREATE_ENTRY,
                 "title": "Test Name",
                 "data": {
                     "name": "Test Name",
@@ -489,7 +489,7 @@ async def test_get_councils_json_failure(hass: HomeAssistant):
 
         # Configure async_init to simulate flow abort due to council data being unavailable
         hass.config_entries.flow.async_init.return_value = {
-            "type": data_entry_flow.RESULT_TYPE_ABORT,
+            "type": data_entry_flow.FlowResultType.ABORT,
             "reason": "council_data_unavailable",
         }
 
@@ -518,7 +518,7 @@ async def test_config_flow_user_input_none(hass: HomeAssistant):
 
         result = await flow.async_step_user(user_input=None)
 
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "user"
 
 
@@ -579,7 +579,7 @@ async def test_get_councils_json_session_creation_failure(hass):
 
         # Configure async_init to simulate flow abort due to council data being unavailable
         hass.config_entries.flow.async_init.return_value = {
-            "type": data_entry_flow.RESULT_TYPE_ABORT,
+            "type": data_entry_flow.FlowResultType.ABORT,
             "reason": "council_data_unavailable",
         }
 
@@ -615,13 +615,13 @@ async def test_config_flow_council_without_url(hass):
         # Configure async_init to return a FlowResultType.FORM with step_id 'council'
         hass.config_entries.flow.async_init.return_value = {
             "flow_id": "test_flow_id",
-            "type": data_entry_flow.RESULT_TYPE_FORM,
+            "type": data_entry_flow.FlowResultType.FORM,
             "step_id": "council",
         }
 
         # Configure async_configure to return a FlowResultType.CREATE_ENTRY
         hass.config_entries.flow.async_configure.return_value = {
-            "type": data_entry_flow.RESULT_TYPE_CREATE_ENTRY,
+            "type": data_entry_flow.FlowResultType.CREATE_ENTRY,
             "title": "Test Name",
             "data": {
                 "name": "Test Name",
@@ -672,7 +672,7 @@ async def test_config_flow_missing_council(hass: HomeAssistant):
         result = await flow.async_step_user(user_input=user_input_initial)
 
         # Should return to the user step with an error
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "user"
         assert result["errors"] == {"council": "Council is required."}
 
@@ -702,7 +702,7 @@ async def test_reconfigure_flow_with_errors(hass):
         # Configure async_init to return a FlowResultType.FORM with step_id 'reconfigure_confirm'
         hass.config_entries.flow.async_init.return_value = {
             "flow_id": "test_flow_id",
-            "type": data_entry_flow.RESULT_TYPE_FORM,
+            "type": data_entry_flow.FlowResultType.FORM,
             "step_id": "reconfigure_confirm",
         }
 
@@ -718,7 +718,7 @@ async def test_reconfigure_flow_with_errors(hass):
             flow, "async_step_reconfigure_confirm", new=AsyncMock()
         ) as mock_step:
             mock_step.return_value = {
-                "type": data_entry_flow.RESULT_TYPE_FORM,
+                "type": data_entry_flow.FlowResultType.FORM,
                 "step_id": "reconfigure_confirm",
                 "errors": {"icon_color_mapping": "invalid_json"},
             }
@@ -740,7 +740,7 @@ async def test_reconfigure_flow_with_errors(hass):
 
             # Configure async_configure to return an error
             hass.config_entries.flow.async_configure.return_value = {
-                "type": data_entry_flow.RESULT_TYPE_FORM,
+                "type": data_entry_flow.FlowResultType.FORM,
                 "step_id": "reconfigure_confirm",
                 "errors": {"icon_color_mapping": "invalid_json"},
             }
@@ -802,7 +802,7 @@ async def test_reconfigure_flow_no_user_input(hass):
         # Mock async_init and start the reconfigure flow
         hass.config_entries.flow.async_init.return_value = {
             "flow_id": "test_flow_id",
-            "type": data_entry_flow.RESULT_TYPE_FORM,
+            "type": data_entry_flow.FlowResultType.FORM,
             "step_id": "reconfigure_confirm",
         }
 
@@ -815,7 +815,7 @@ async def test_reconfigure_flow_no_user_input(hass):
             flow, "async_step_reconfigure_confirm", new=AsyncMock()
         ) as mock_step:
             mock_step.return_value = {
-                "type": data_entry_flow.RESULT_TYPE_FORM,
+                "type": data_entry_flow.FlowResultType.FORM,
                 "step_id": "reconfigure_confirm",
                 "errors": {},
             }
@@ -898,7 +898,7 @@ async def test_async_step_council_invalid_icon_color_mapping(hass: HomeAssistant
 
         result = await flow.async_step_council(user_input=user_input)
 
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "council"
         assert result["errors"] == {"icon_color_mapping": "Invalid JSON format."}
 
@@ -943,7 +943,7 @@ async def test_async_step_reconfigure_confirm_user_input_none(hass: HomeAssistan
     hass.config_entries.async_get_entry = MagicMock(return_value=config_entry)
 
     result = await flow.async_step_reconfigure_confirm(user_input=None)
-    assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "reconfigure_confirm"
 
 
@@ -960,7 +960,7 @@ async def test_async_step_council_missing_council_key(hass: HomeAssistant):
 
     result = await flow.async_step_council(user_input=None)
 
-    assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "council"
 
 
@@ -1019,7 +1019,7 @@ async def test_async_step_reconfigure_confirm_invalid_json(hass: HomeAssistant):
         result = await flow.async_step_reconfigure_confirm(user_input=user_input)
 
         # Should return to the reconfigure_confirm step with an error
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "reconfigure_confirm"
         assert result["errors"] == {"icon_color_mapping": "Invalid JSON format."}
 
@@ -1059,12 +1059,12 @@ async def test_config_flow_with_manual_refresh_only(hass: HomeAssistant):
 
         # Start user step
         result = await flow.async_step_user(user_input=user_input_initial)
-        assert result["type"] == data_entry_flow.RESULT_TYPE_FORM
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
         assert result["step_id"] == "council"
 
         # Complete council step
         result = await flow.async_step_council(user_input=user_input_council)
-        assert result["type"] == data_entry_flow.RESULT_TYPE_CREATE_ENTRY
+        assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
         assert result["title"] == "Test Manual Refresh"
 
         # Confirm the config entry data now includes manual_refresh_only

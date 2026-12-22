@@ -1,4 +1,5 @@
 # test_init.py
+from homeassistant.config_entries import ConfigEntryState
 import asyncio
 import json
 from datetime import datetime, timedelta
@@ -54,6 +55,11 @@ class DummyUKBinCollectionApp:
 
 # Create a dummy config entry for testing.
 class DummyConfigEntry:
+    state = ConfigEntryState.SETUP_IN_PROGRESS
+
+    def async_on_unload(self, func):
+        """Accept the shutdown callback the coordinator registers."""
+
     def __init__(self, data, version=1, entry_id="dummy_entry"):
         self.data = data
         self.version = version

@@ -1,5 +1,6 @@
 """The UK Bin Collection integration."""
 
+import inspect
 import asyncio
 import logging
 from datetime import timedelta
@@ -178,6 +179,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             hass,
             ukbcd,
             name,
+            config_entry=config_entry,
             timeout=timeout,
             update_interval=update_interval,
         )
@@ -274,6 +276,10 @@ def build_ukbcd_args(config_data: dict) -> list:
 class HouseholdBinCoordinator(DataUpdateCoordinator):
     """Coordinator to manage fetching and updating UK Bin Collection data."""
 
+    _SUPPORTS_CONFIG_ENTRY_KWARG = (
+        "config_entry" in inspect.signature(DataUpdateCoordinator.__init__).parameters
+    )
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -281,13 +287,20 @@ class HouseholdBinCoordinator(DataUpdateCoordinator):
         name: str,
         timeout: int = 60,
         update_interval: timedelta = timedelta(hours=12),
+        config_entry: ConfigEntry | None = None,
     ) -> None:
         """Initialize the data coordinator."""
+        # Current Home Assistant refuses a first refresh without a config entry;
+        # versions before 2024.11 do not know the argument.
+        extra_kwargs = (
+            {"config_entry": config_entry} if self._SUPPORTS_CONFIG_ENTRY_KWARG else {}
+        )
         super().__init__(
             hass,
             _LOGGER,
             name="UK Bin Collection Data",
             update_interval=update_interval,
+            **extra_kwargs,
         )
         self.ukbcd = ukbcd
         self.name = name
