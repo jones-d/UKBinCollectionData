@@ -453,10 +453,16 @@ class UkBinCollectionOptionsFlowHandler(config_entries.OptionsFlow):
 
     def __init__(self, config_entry):
         """Initialize options flow."""
-        self.config_entry = config_entry
+        # OptionsFlow.config_entry is a read-only property in current Home Assistant.
+        self._config_entry = config_entry
         self.councils_data: Optional[Dict[str, Any]] = None
         self.council_names: list = []
         self.council_options: list = []
+
+    @property
+    def config_entry(self):
+        """Return the config entry being edited."""
+        return self._config_entry
 
     async def async_step_init(self, user_input=None):
         """Manage the options."""
